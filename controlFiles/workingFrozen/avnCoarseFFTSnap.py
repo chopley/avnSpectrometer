@@ -1,19 +1,23 @@
 #!/bin/env ipython
 '''
-Script to perform software accumulation from snaps of the coarse FFT data.
-Initial revision: Dec. 2014 Charles Copley
-Updated: 06 March 2015 James Smith
-Updated: 13 March 2015 James Smith - re-working of avn_spectrometer module, changed to use pyplot instead of pylab.
+Script to retrieve the data from after the coarse FFT through the snap.
+A snap script, much like the others. Run initRoach.py first, to get the ROACH
+set up properly in order to handle this script.
 '''
 
-import numpy, corr, time, struct, sys, logging, socket, construct
-import avn_spectrometer as avn
+import corr
+import time
+import struct
+import sys
+import logging
+import socket
+import construct
+import numpy as np
 import matplotlib.pyplot as plt
+import avn_spectrometer as avn
 
 verbose = False
-
-accumulation_length = 10
-
+accumulation_length = 1
 
 def exit_fail():
     print 'FAILURE DETECTED. Log entries:\n',lh.printMessages()
@@ -83,12 +87,9 @@ try:
     control_reg.debug_snap_select = avn.debug_snap_select['coarse_72']
     fpga.write_int('control', struct.unpack('>I',avn.control_reg_bitstruct.build(control_reg))[0])
 
-#    fpga.write_int('coarse1_crs_snap_setUp', 255) # This is just to compensate for the temporary error in the synchronisation of the snap in the boffile. Should be removed soon.
-
     plt.ion()
-
-    LCP_accumulator = numpy.zeros(avn.coarse_fft_size)
-    RCP_accumulator = numpy.zeros(avn.coarse_fft_size)
+    LCP_accumulator = np.zeros(avn.coarse_fft_size)
+    RCP_accumulator = np.zeros(avn.coarse_fft_size)
 
     for i in range(0,accumulation_length):
         if verbose:
@@ -103,14 +104,13 @@ try:
     plt.close('all')
     f = plt.figure()
     ax = f.add_subplot(111)
-    ax.plot(numpy.arange(avn.coarse_fft_size), LCP_accumulator, 'b-')
-    ax.plot(numpy.arange(avn.coarse_fft_size), RCP_accumulator, 'r-')
+    ax.plot(np.arange(avn.coarse_fft_size), LCP_accumulator, 'b-')
+    ax.plot(np.arange(avn.coarse_fft_size), RCP_accumulator, 'r-')
     ax.set_title('Coarse FFT')
     ax.set_xlim(-1, avn.coarse_fft_size)
     ax.grid()
-    plt.draw() # Use this instead of show(). For some reason.
-
-    f = raw_input('press enter to continue')
+    plt.draw()
+    f = raw_input('press enter to continue') # So script doesn't exit and plot disappear before the user can examine
 
 except KeyboardInterrupt:
     exit_clean()

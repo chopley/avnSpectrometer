@@ -2,10 +2,10 @@
 
 """
 Module with stuff related to controlling the AVN c09f12 spectrometer
-
 """
 
 # Revision history:
+# 15 May 2015 - fine-toothed-comb go-over of scripts for documentation purposes.
 # 0.5 - Added a few misc things to enable capturing some more data from the ROACH for debugging and commissioning purposes. No changes to existing stuff.
 # 0.4 - Revised both the Coarse and the Fine FFT snap functions to retrieve and return both polarities. Also included snap triggering functionality within the aforementioned functions, so that the user doesn't have to do it manually.
 # 0.3 - Modified power function to return abs(square()) values instead of just
@@ -14,12 +14,16 @@ Module with stuff related to controlling the AVN c09f12 spectrometer
 # 0.1 - Created by James Smith, contains functions relating to initialising the FPGA
 #       and the coarse FFT debug snap scripts.
 
-import corr, construct, numpy, time, struct, sys
-version_string = '0.5 (24 March 2015)'
+import corr
+import construct
+import numpy as np
+import time
+import struct
+import sys
 
 snap_word_size = 128 # Bits.
 snap_size = 2**10 * snap_word_size / 8 # 2^10 = 1024 samples of 128 bits (/8 to get bytes).  BitStructs describing these detailed below.
-snap_size_adc = 4096
+snap_size_adc = 4096 # The ADCs use a different (smaller) snap block
 coarse_fft_size = 256 # Frequency bins
 fine_fft_size = 4096 # Frequency bins
 offset_shift_size = snap_size # For the fine FFT, when the whole thing can't be measured at once.
@@ -31,7 +35,6 @@ channels_per_snap = 32
 words_per_channel = 32
 
 # Bitstruct to control the control register on the ROACH
-# Each bit documented on Google Drive.
 control_reg_bitstruct = construct.BitStruct('control_reg',
     construct.Padding(4),                           # 28-31
     construct.BitField('debug_snap_select',3),      # 25-27
@@ -65,6 +68,7 @@ debug_snap_select = {
     'finepfb_72':  7 }
 
 # Bitstruct to control the coarse_ctrl register on the ROACH
+# Documented in the coarse_control_reg.md file
 coarse_ctrl_reg_bitstruct = construct.BitStruct('coarse_ctrl',
     construct.Padding(4),                           #28-31
     construct.BitField('cdebug_chan',6),            #22-27
@@ -171,7 +175,7 @@ def us4(uint):
 def ri2power(r, i, exp = 0):
     '''Return power (r^2 + i^2) given a real and imaginary variable
     '''
-    return float(numpy.abs((numpy.square(r) + numpy.square(i))/(2**exp))) # Without the abs() this sometimes returned negative numbers. No idea why, possibly something done wrong in previous iterations. Not too expensive computationally though so left in for the time being.
+    return float(np.abs((np.square(r) + np.square(i))/(2**exp))) # Without the abs() this sometimes returned negative numbers. No idea why, possibly something done wrong in previous iterations. Not too expensive computationally though so left in for the time being.
 
 def trigger_snap(fpga, verbose=False):
     '''Write a posedge to the 'snap_debug_ctrl' register on the FPGA in order to start it up, then wait for it to be ready.
@@ -192,7 +196,7 @@ def trigger_snap(fpga, verbose=False):
 
 def retrieve_coarse_FFT_snap(fpga, exp=17, verbose=False, tone_detection_level=1):
     '''Retrieve coarse FFT data from the fpga.
-    Returns two numpy arrays with floating-point data, four frames' worth of LCP and RCP in that order.
+    Returns two np arrays with floating-point data, four frames' worth of LCP and RCP in that order.
 
     @fpga is a corr.katcp_wrapper.FpgaClient object
     @exp is the power of 2 by which the power levels are divided before they're added to the accumulator
@@ -221,7 +225,7 @@ def retrieve_coarse_FFT_snap(fpga, exp=17, verbose=False, tone_detection_level=1
     if verbose:
         print 'Retrieving coarse FFT LCP snap data...'
     num_array = []
-    LCP = numpy.zeros(coarse_fft_size)
+    LCP = np.zeros(coarse_fft_size)
     trigger_snap(fpga, verbose=verbose)
     bram_data = snap_coarse_repeater.parse(fpga.read('snap_debug_bram',snap_size))
 
@@ -229,10 +233,10 @@ def retrieve_coarse_FFT_snap(fpga, exp=17, verbose=False, tone_detection_level=1
         num_array.append(ri2power(uint2sint_coarse(a['d0_r']), uint2sint_coarse(a['d0_i']), exp=exp))
         num_array.append(ri2power(uint2sint_coarse(a['d1_r']), uint2sint_coarse(a['d1_i']), exp=exp))
 
-    LCP += numpy.array(num_array[0:256])
-    LCP += numpy.array(num_array[256:512])
-    LCP += numpy.array(num_array[512:768])
-    LCP += numpy.array(num_array[768:1024])
+    LCP += np.array(num_array[0:256])
+    LCP += np.array(num_array[256:512])
+    LCP += np.array(num_array[512:768])
+    LCP += np.array(num_array[768:1024])
 
     # Now for the RCP
 
@@ -247,7 +251,7 @@ def retrieve_coarse_FFT_snap(fpga, exp=17, verbose=False, tone_detection_level=1
     if verbose:
         print 'Retrieving coarse FFT RCP snap data...'
     num_array = []
-    RCP = numpy.zeros(coarse_fft_size)
+    RCP = np.zeros(coarse_fft_size)
     trigger_snap(fpga, verbose=verbose)
     bram_data = snap_coarse_repeater.parse(fpga.read('snap_debug_bram',snap_size))
 
@@ -255,10 +259,10 @@ def retrieve_coarse_FFT_snap(fpga, exp=17, verbose=False, tone_detection_level=1
         num_array.append(ri2power(uint2sint_coarse(a['d0_r']), uint2sint_coarse(a['d0_i']), exp=exp))
         num_array.append(ri2power(uint2sint_coarse(a['d1_r']), uint2sint_coarse(a['d1_i']), exp=exp))
 
-    RCP += numpy.array(num_array[0:256])
-    RCP += numpy.array(num_array[256:512])
-    RCP += numpy.array(num_array[512:768])
-    RCP += numpy.array(num_array[768:1024])
+    RCP += np.array(num_array[0:256])
+    RCP += np.array(num_array[256:512])
+    RCP += np.array(num_array[512:768])
+    RCP += np.array(num_array[768:1024])
 
     if verbose:
         for i in range(0,len(LCP)):
@@ -272,9 +276,9 @@ def retrieve_coarse_FFT_snap(fpga, exp=17, verbose=False, tone_detection_level=1
 
 def retrieve_fine_FFT_snap(fpga, coarse_channel, exp=17, verbose=False, tone_detection_level=10000):
     '''Retrieve fine FFT data from the fpga.
-    Returns two fft_length numpy arrays, LCP and RCP, in that order.
+    Returns two fft_length np arrays, LCP and RCP, in that order.
 
-    @tone_detection_level is only important if verbose is true, because it'll flag a signal of greater value than whatever its value is (arbitrarily 1). Useful for debugging, if a tone from a synthesiser is input to the ADCs.
+    @tone_detection_level is only important if verbose is true, because the function will flag a signal of greater value than whatever its value is. Useful for debugging, if a tone from a synthesiser is input to the ADCs, but not if radio astronomy data is going in.
     @exp As in the coarse function, this is the power of two by which the numbers are divided before they come out, otherwise they get very very large.
     '''
 
@@ -316,8 +320,8 @@ def retrieve_fine_FFT_snap(fpga, coarse_channel, exp=17, verbose=False, tone_det
                 if ((ri2power(uint2sint_fine(a['d1_r']), uint2sint_fine(a['d1_i']), exp=17)) > tone_detection_level):
                     print 'Tone detected, RCP fine bin %d, %f' %(len(RCP) - 1, RCP[-1])
 
-    LCP = numpy.array(LCP)
-    RCP = numpy.array(RCP)
+    LCP = np.array(LCP)
+    RCP = np.array(RCP)
 
     if verbose:
         print 'Fine FFT snap retrieval complete.'
@@ -463,7 +467,6 @@ def retrieve_quant_snap(fpga, coarse_channel, verbose=False):
 
 def retrieve_ct_snap(fpga, coarse_channel, verbose=False):
     '''Retrieve corner turner debug data from the FPGA.
-    This function needs to be completely rewritten as I'd misunderstood the logic behind the thing with it.
     '''
 
     if verbose:
@@ -527,7 +530,7 @@ def calculate_RMS(data):
     difference between freq. and time-domain RMS calculation:
     https://en.wikipedia.org/wiki/Root_mean_square#RMS_in_frequency_domain
     '''
-    data_RMS = numpy.sqrt( (abs(data**2)).sum()/(len(data)**2) )
+    data_RMS = np.sqrt( (abs(data**2)).sum()/(len(data)**2) )
     return data_RMS
 
 # This comes from the original corr files but I've modified it to take an extra parameter.
@@ -540,6 +543,8 @@ def setGainCoefficients(fpga, coeffs):
 
 ## These functions come from Charles's scripts: I've copited them as-is and not really looked too closely.
 ## I corrected the indentation and added docstrings though.
+## I don't think they're used, and can probably be removed, but I want to examine them when I get the
+## leisure, so they're still here...
 def bramw(fpga,bname,odata,samples=1024):
     '''Write 16-bit signed int data to the bram using blindwrite.
     '''
@@ -559,9 +564,5 @@ def readBram(fpga,bram,size):
     return a
 
 if __name__ == '__main__':
-    print 'This is version %s of the avn_spectrometer module.'%(version_string)
+    print 'This is the module. Please use one of the other scripts instead.'
 
-
-    #Things that may warrant further investigation in future versions:
-    # pps_count and clk_frequency registers
-    # adc_snap0 and adc_snap1 blocks
