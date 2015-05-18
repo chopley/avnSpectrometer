@@ -3,11 +3,20 @@
 In this directory are the actual working control files. In the parent directory are earlier development versions and most aren't useful anymore. Don't judge, we hadn't quite gotten the hang of this whole git thing yet...
 
 ## Using these files
-The first file you're going to want is probably `initRoach.py`. This file initialises the targeted FPGA with the latest bof file.
+The first file you're going to want is probably `initRoach.py`. This file initialises the targeted FPGA with the latest bof file, and can properly configure the desired frequency channel which will be output from the FPGA.
 
-TODO: finish up here.
-      I still have the avn_spectrometer.py to finish commenting,
-      and once I'm done with that the networking scripts.
+For snapshot functionality, mostly intended for debugging and commissioning, the all-purpose script avnSpectrometerDisplayBroad.py is provided here. The script follows the convention of all the other ones and extensive usage information along with suggested options for running it can be obtained from the script's docstring, or by running `python avnSpectrometerDisplayBroad.py --help`.
+
+The same `--help` functionality exists in all the scripts except for `avn_spectrometer.py`, which is intended as a helper-module for the other scripts and is not intended to be executed by itself.
+
+The bulk of the work of data collection will be done via 10GbE, this is handled by the `avnSpectrometerAccumulator.py` script. This script doesn't program the ROACH, it merely sets up a UDP socket and waits to receive data. The data sent by the ROACH comes in packets, each packet contains a header (8 bytes) and 256 bytes of data, 128 times LCP and RCP bytes, each 4-bit real, 4-bit imaginary. They're all the same channel - just subsequent samples.
+This design doesn't make as much sense for single-dish observations but this round of the design was pirated (in a somewhat modified state) from KAT-7, and that's what was needed for their F-X engine architecture.
+
+This script requires python's multpirocessing library and a fairly beefy machine (capable of at least 4 simultaneous threads, therefore a dual-core machine will suffice but quad-core is preferable). It is initialised as per usual, being passed the IP address and the port on which it should expect data from the ROACH, and the optional -a flag to specify an accumulation length.
+
+The number of accumulations per frame saved depends on the requirements of the operator: the sampling frequency is 800 MHz, and a 512-point coarse and 4096-point fine FFT are performed, rendering each individual FFT worth around 10 ms of time.
+
+Data from this script is also timestamped and saved as numpy binary format, along with a png plot of Stokes I for quick observations. See the script's docstring for more information.
 
 ## Data structures
 The python [construct](http://construct.readthedocs.org/en/latest/) library is used in most cases to squash smaller (single- or multi-bit) pieces of data into a bigger binary word.
@@ -16,7 +25,7 @@ The python [construct](http://construct.readthedocs.org/en/latest/) library is u
 #### Bit description:
 Bits  | Name                 | Description
 ------|----------------------|--------------
-25-27 | `debug_snap_select`  | Selects which of the streams are sent to the snap_debug block, defined in dictionary below.
+25-27 | `debug_snap_select`  | Selects which of the streams are sent to the `snap_debug` block, defined in dictionary below.
 21    | `fine_tvg_en`        | Enable test vector generator (TVG) on the fine FFT
 20    | `adc_tvg`            | Not implemented in this design
 19    | `fd_fs_tvg`          | Fine Delay Tracking and Fringe Stopping TVG

@@ -4,6 +4,11 @@
 from the coarse FFT and a selected fine FFT channel. The data is retrieved
 via the snap_debug block.
 
+The data is stored in numpy binary format along with a png of the displayed
+plot. Along with the data is the output from the status registers and other
+potentially useful debug information in human-readable text format. Results
+from each accumulation are stored in timestamped folders for ease of sorting.
+
 Suggested flags:
 -c <channel> -e -v -T <snap recording interval>
 """
