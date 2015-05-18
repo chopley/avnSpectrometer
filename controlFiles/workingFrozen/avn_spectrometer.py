@@ -188,7 +188,7 @@ def trigger_snap(fpga, verbose=False):
     snap_status = fpga.read_uint('snap_debug_status')
     if verbose:
         print 'Waiting for snap to be ready...'
-    while snap_status <> 16384:
+    while snap_status != 16384: # Probably not the most elegant way to do this...
         snap_status = fpga.read_uint('snap_debug_status')
     if verbose:
         print 'Snap ready, proceed...'
@@ -208,8 +208,6 @@ def retrieve_coarse_FFT_snap(fpga, exp=17, verbose=False, tone_detection_level=1
 
     if verbose:
         print 'Configuring control register to pass coarseFFT data to the snap_debug block...'
-    # GENERAL REGISTER WRITING PROCEDURE: Read the value of the control register so that only the necessary bits are changed,
-    # modify the bits necessary, and write the number back into the register.
     control_reg = control_reg_bitstruct.parse(struct.pack('>I',fpga.read_uint('control')))
     control_reg.debug_snap_select = debug_snap_select['coarse_72']
     fpga.write_int('control', struct.unpack('>I', control_reg_bitstruct.build(control_reg))[0])
@@ -297,7 +295,7 @@ def retrieve_fine_FFT_snap(fpga, coarse_channel, exp=17, verbose=False, tone_det
     coarse_ctrl_reg.coarse_fft_shift = 341 # 101010101 in binary
     fpga.write_int('coarse_ctrl', struct.unpack('>I', coarse_ctrl_reg_bitstruct.build(coarse_ctrl_reg))[0])
 
-   # Still don't know about this one. Need to characterise properly.
+   # Still don't know about this one. Need to characterise properly. Works for the time being.
     fpga.write_int('fine_ctrl',0)
 
     LCP = []
@@ -341,12 +339,12 @@ def retrieve_adc_snap(fpga, verbose=False):
     snap_status = fpga.read_uint('adc_snap0_status')
     if verbose:
         print 'Waiting for snap to be ready...'
-    while snap_status <> 4096: # It's a bit smaller in this block.
+    while snap_status != 4096: # It's a bit smaller in this block than in snap_debug.
         snap_status = fpga.read_uint('adc_snap0_status')
     adc_LCP = snap_fengine_adc_repeater.parse(fpga.read('adc_snap0_bram',snap_size_adc))
 
     snap_status = fpga.read_uint('adc_snap1_status') # Just in case the other one isn't ready at the same time.
-    while snap_status <> 4096:
+    while snap_status != 4096:
         snap_status = fpga.read_uint('adc_snap1_status')
     adc_RCP = snap_fengine_adc_repeater.parse(fpga.read('adc_snap1_bram',snap_size_adc))
 
@@ -357,64 +355,63 @@ def retrieve_adc_snap(fpga, verbose=False):
     LCP_timestream = []
     RCP_timestream = []
 
-    for a in adc_LCP:
+    for a in adc_LCP: # Tedious but it's got to be done, I suppose...
         LCP_timestream.append(a.d0_0)
-        if (LCP_timestream[-1] >= 2**7):
-            LCP_timestream[-1] -= 2**8
+        if (LCP_timestream[-1] >= 128):
+            LCP_timestream[-1] -= 256
         LCP_timestream.append(a.d0_1)
-        if (LCP_timestream[-1] >= 2**7):
-            LCP_timestream[-1] -= 2**8
+        if (LCP_timestream[-1] >= 128):
+            LCP_timestream[-1] -= 256
         LCP_timestream.append(a.d0_2)
-        if (LCP_timestream[-1] >= 2**7):
-            LCP_timestream[-1] -= 2**8
+        if (LCP_timestream[-1] >= 128):
+            LCP_timestream[-1] -= 256
         LCP_timestream.append(a.d0_3)
-        if (LCP_timestream[-1] >= 2**7):
-            LCP_timestream[-1] -= 2**8
+        if (LCP_timestream[-1] >= 128):
+            LCP_timestream[-1] -= 256
         LCP_timestream.append(a.d1_0)
-        if (LCP_timestream[-1] >= 2**7):
-            LCP_timestream[-1] -= 2**8
+        if (LCP_timestream[-1] >= 128):
+            LCP_timestream[-1] -= 256
         LCP_timestream.append(a.d1_1)
-        if (LCP_timestream[-1] >= 2**7):
-            LCP_timestream[-1] -= 2**8
+        if (LCP_timestream[-1] >= 128):
+            LCP_timestream[-1] -= 256
         LCP_timestream.append(a.d1_2)
-        if (LCP_timestream[-1] >= 2**7):
-            LCP_timestream[-1] -= 2**8
+        if (LCP_timestream[-1] >= 128):
+            LCP_timestream[-1] -= 256
         LCP_timestream.append(a.d1_3)
-        if (LCP_timestream[-1] >= 2**7):
-            LCP_timestream[-1] -= 2**8
+        if (LCP_timestream[-1] >= 128):
+            LCP_timestream[-1] -= 256
 
     for a in adc_RCP:
         RCP_timestream.append(a.d0_0)
-        if (LCP_timestream[-1] >= 2**7):
-            LCP_timestream[-1] -= 2**8
+        if (LCP_timestream[-1] >= 128):
+            LCP_timestream[-1] -= 256
         RCP_timestream.append(a.d0_1)
-        if (LCP_timestream[-1] >= 2**7):
-            LCP_timestream[-1] -= 2**8
+        if (LCP_timestream[-1] >= 128):
+            LCP_timestream[-1] -= 256
         RCP_timestream.append(a.d0_2)
-        if (LCP_timestream[-1] >= 2**7):
-            LCP_timestream[-1] -= 2**8
+        if (LCP_timestream[-1] >= 128):
+            LCP_timestream[-1] -= 256
         RCP_timestream.append(a.d0_3)
-        if (LCP_timestream[-1] >= 2**7):
-            LCP_timestream[-1] -= 2**8
+        if (LCP_timestream[-1] >= 128):
+            LCP_timestream[-1] -= 256
         RCP_timestream.append(a.d1_0)
-        if (LCP_timestream[-1] >= 2**7):
-            LCP_timestream[-1] -= 2**8
+        if (LCP_timestream[-1] >= 128):
+            LCP_timestream[-1] -= 256
         RCP_timestream.append(a.d1_1)
-        if (LCP_timestream[-1] >= 2**7):
-            LCP_timestream[-1] -= 2**8
+        if (LCP_timestream[-1] >= 128):
+            LCP_timestream[-1] -= 256
         RCP_timestream.append(a.d1_2)
-        if (LCP_timestream[-1] >= 2**7):
-            LCP_timestream[-1] -= 2**8
+        if (LCP_timestream[-1] >= 128):
+            LCP_timestream[-1] -= 256
         RCP_timestream.append(a.d1_3)
-        if (LCP_timestream[-1] >= 2**7):
-            LCP_timestream[-1] -= 2**8
+        if (LCP_timestream[-1] >= 128):
+            LCP_timestream[-1] -= 256
 
     return LCP_timestream, RCP_timestream
 
 def retrieve_quant_snap(fpga, coarse_channel, verbose=False):
     '''Retrieve quantiser debug data from the FPGA.
     '''
-
     if verbose:
         print 'Configuring control register to pass quantiser data to the snap_debug block...'
     control_reg = control_reg_bitstruct.parse(struct.pack('>I',fpga.read_uint('control')))
@@ -435,7 +432,6 @@ def retrieve_quant_snap(fpga, coarse_channel, verbose=False):
     right_data = []
 
     for offset_shift_counter in range(0,num_offset_shifts):
-    #for offset_shift_counter in range(0,1):
         if verbose:
             print 'Section %d'%(offset_shift_counter)
         fpga.write_int('snap_debug_trig_offset',offset_shift_counter*offset_shift_size)
@@ -551,6 +547,7 @@ def bramw(fpga,bname,odata,samples=1024):
     b_0=struct.pack('>'+str(samples)+'h',*odata) # The asterisk unpacks the arguments: https://docs.python.org/2/tutorial/controlflow.html#unpacking-argument-lists
     fpga.blindwrite(bname,b_0)
 
+# This one is actually used...
 def bramwUnsignedLong(fpga,bname,odata,samples=1024):
     '''Write 32-bit unsigned int data to the bram.
     '''

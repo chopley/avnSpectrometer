@@ -157,8 +157,11 @@ control_reg.debug_snap_select = debug_snap_select['coarse_72']
 fpga.write_int('control', struct.unpack('>I', control_reg_bitstruct.build(control_reg))[0])
 ```
 
-Line 1:
-A bitstruct conveniently detailing which bits of the control register are which is provided. Read the current value from the FPGA using `fpga.read_uint(<register name>)`.
+A bitstruct conveniently detailing which bits of the control register are which is provided. Read the current value from the FPGA using `fpga.read_uint(<register name>)`. This is useful so that if you want to change only one or two parts of the register, then you can read in whatever values were previously there so that the other unrelated values which you're not changing aren't overwritten with whatever.
 This value will be an integer. Pack it into a bit sequence using struct.pack, the `>I` is important because it indicates that the number is a 4-byte (32bit) big-endian number, which is not the default on Intel machines, so without this it’ll get things wrong.
 Parse this bit sequence using <bitstruct name>.parse().
-Assign the relevant values (whether boolean 
+Assign the relevant values (whether boolean or integer of arbitrary length) using an object.parameter style assignment. In the example, a dictionary is used to aid in the clarity of the code (easier to know what is being assigned than the integer value 0).
+Build the bit sequence into a string using bitstruct.build, then unpack it back to an integer using struct.unpack with the big-endian format sequence. This returns a tuple, so pass the first element `[0]` of the tuple which is the desired integer, to the fpga.write_int function where it can be written to the relevant register on the FPGA.
+
+
+
