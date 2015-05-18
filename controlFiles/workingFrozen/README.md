@@ -77,6 +77,7 @@ Name                  | bits  | description
 
 ### data structure: `coarse_72`
 Each data word has 72 bits of data, an even and an odd channel both having 18-bit real and 18-bit imaginary components. Since the bram block is 1024 words in size, this means that each coarse FFT snap is actually an accumulation of 8 coarse FFTs all retrieved in the same snap.
+
 Left and right polarities must be snapped seperately - the snap function handles this and returns both.
 #### Bit description:
 Bits | Name   | Description
@@ -111,6 +112,7 @@ Bits | Name   | Description
 
 ### data structure: `ct_64`
 This is where it becomes interesting. The corner turner effectively performs a matrix transpose operation - rows of data go in, columns of data are read out. This isn't strictly necessary for the purposes of this exercise, but the FPGA image was scavenged from the KAT-7 project, to save us having to do a whole one from scratch (which would have taken many months...), so we needed to figure out how it works in order to proceed.
+
 The data which is coming through here is organised as follows:
 #### Bit description:
 Bits| Name  |Description
@@ -151,7 +153,6 @@ Bits | Name   | Description
 ### Other data structures
 The other snap data available from the `debug_snap` block isn't used in these scripts at all, so I haven't included it in `avn_spectrometer.py`, or this document. For those really interested, the code for the [corr library](http://www.github.com/ska-sa/corr) is where I got most of my information.
 
-
 ## Notes on the code
 ### General register writing procedure
 
@@ -164,9 +165,13 @@ fpga.write_int('control', struct.unpack('>I', control_reg_bitstruct.build(contro
 ```
 
 A bitstruct conveniently detailing which bits of the control register are which is provided. Read the current value from the FPGA using `fpga.read_uint(<register name>)`. This is useful so that if you want to change only one or two parts of the register, then you can read in whatever values were previously there so that the other unrelated values which you're not changing aren't overwritten with whatever.
+
 This value will be an integer. Pack it into a bit sequence using struct.pack, the `>I` is important because it indicates that the number is a 4-byte (32bit) big-endian number, which is not the default on Intel machines, so without this it’ll get things wrong.
+
 Parse this bit sequence using <bitstruct name>.parse().
+
 Assign the relevant values (whether boolean or integer of arbitrary length) using an object.parameter style assignment. In the example, a dictionary is used to aid in the clarity of the code (easier to know what is being assigned than the integer value 0).
+
 Build the bit sequence into a string using bitstruct.build, then unpack it back to an integer using struct.unpack with the big-endian format sequence. This returns a tuple, so pass the first element `[0]` of the tuple which is the desired integer, to the fpga.write_int function where it can be written to the relevant register on the FPGA.
 
 
