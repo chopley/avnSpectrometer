@@ -57,8 +57,9 @@ Bits    | Name               | Description
 ### register: `fstatus0` and `fstatus1`
 These two have the same structure, one just refers to the left and the other to the right polarisation. Some of these come out on the lights, but some don't.
 Charles's picture in the ROACH setup document is useful for that.
- name                  | bits  | description
- ----------------------|-------|-------------------------------------------
+#### Bit description:
+Name                  | bits  | description
+----------------------|-------|-------------------------------------------
 `coarse_bits`          | 27-31 | 2^x - the number of points in the coarse FFT.
 `fine_bits`            | 22-26 | 2^y - the number of points in the fine FFT.
 `sync_val`             | 20-21 | On which ADC cycle did the sync happen?
@@ -77,7 +78,8 @@ Charles's picture in the ROACH setup document is useful for that.
 ### data structure: `coarse_72`
 Each data word has 72 bits of data, an even and an odd channel both having 18-bit real and 18-bit imaginary components. Since the bram block is 1024 words in size, this means that each coarse FFT snap is actually an accumulation of 8 coarse FFTs all retrieved in the same snap.
 Left and right polarities must be snapped seperately - the snap function handles this and returns both.
-bits | name   | description
+#### Bit description:
+Bits | Name   | Description
 -----|--------|------------
 56   | -      | Padding
 18   | `d0_r` | Even-numbered channel, real component
@@ -87,7 +89,8 @@ bits | name   | description
 
 ### data structure: `fine_128`
 Though it's called `fine_128`, each word has 4x31-bit data, which technically makes it 124 bits. Since there are 4096 channels to retrieve instead of just 256, it takes 4 snaps in order to do that (including the relevant timed offsets for the second, third, etc.). The snap function handles this without having to get any extra input from the user, but naturally then takes longer to return. The two polarities are interleaved, not separate as in the coarse FFT.
-bits | name   | description
+#### Bit description:
+Bits | Name   | Description
 -----|--------|------------
  4   | -      | Padding
 31   | `d0_r` | left-polarisation, real component
@@ -97,7 +100,8 @@ bits | name   | description
 
 ### data structure: `quant_16`
 Essentially the same thing as the fine FFT going on here, though after coming out of the quantiser, the data is 4 bits instead of 31.
-bits | name   | description
+#### Bit description:
+Bits | Name   | Description
 -----|--------|------------
 112  | -      | Padding
  4   | `d0_r` | left-polarisation, real component
@@ -108,7 +112,8 @@ bits | name   | description
 ### data structure: `ct_64`
 This is where it becomes interesting. The corner turner effectively performs a matrix transpose operation - rows of data go in, columns of data are read out. This isn't strictly necessary for the purposes of this exercise, but the FPGA image was scavenged from the KAT-7 project, to save us having to do a whole one from scratch (which would have taken many months...), so we needed to figure out how it works in order to proceed.
 The data which is coming through here is organised as follows:
-bits| name  |description
+#### Bit description:
+Bits| Name  |Description
 ----|-------|----------------------
 64  | -     | padding
 4   |`p00_r`| pol 0, sample 0, real
@@ -131,7 +136,8 @@ Pol 0 is left, pol 1 is right, and each word contains 4 samples. These samples a
 
 ### data structure: adc
 The ADC samples at 800 MHz, but the FPGA runs at 200 MHz, so the samples are delivered four at a time. There's a separate snap block for each polarisation
-bits | name   | description
+#### Bit description:
+Bits | Name   | Description
 -----|--------|------------
  8   | `d0_0` | first sample
  8   | `d0_1` | second sample
